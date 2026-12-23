@@ -76,6 +76,27 @@ couchbase://localhost?query_timeout=10000
 
 === Timeout Options Reference
 
+Name: *Bootstrap Timeout*::
+Cluster Option: `bootstrap_timeout`
++
+Connection String Option: `bootstrap_timeout`
++
+Default: `10000ms`
++
+The total time for the SDK to connect to a node, authenticate, and get the cluster configuration.
+The SDK tries each address in turn until it connects or the time runs out.
+If the time runs out, connecting fails with an `UnambiguousTimeout` error.
+
+Name: *Resolve Timeout*::
+Cluster Option: `resolve_timeout`
++
+Connection String Option: `resolve_timeout`
++
+Default: `2000ms`
++
+The time to resolve a hostname to an IP address.
+If the time runs out, the SDK tries the next address, within the bootstrap timeout.
+
 Name: *Key-Value Timeout*::
 Connection String Option: `kv_timeout`
 +
