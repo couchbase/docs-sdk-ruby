@@ -29,6 +29,16 @@ cluster = Cluster.connect("couchbase://localhost", options)
 
 include::{version-common}@sdk:shared:partial$managing-connections.adoc[tag=bootstrap-completion]
 
+To check that specific services are ready before you use them, call `wait_until_ready` with the service types in https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Options/WaitUntilReady.html[`Options::WaitUntilReady`].
+By default, it waits for all available services.
+List services that your cluster runs, because the call waits for each one until the timeout.
+
+[source,ruby]
+----
+bucket = cluster.bucket("travel-sample")
+bucket.wait_until_ready(10_000, Options::WaitUntilReady.new(service_types: [:kv, :query]))
+----
+
 
 
 In a production environment, your connection string should include the addresses of multiple server nodes in case some are currently unavailable.  
