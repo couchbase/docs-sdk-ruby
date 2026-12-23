@@ -128,6 +128,11 @@ If index-maintenance is running behind, the query waits for it to catch up.
 
 For SQL++, the default consistency is `not_bounded`.
 ////
+
+In the Ruby SDK, set `not_bounded` or `request_plus` with the `scan_consistency` query option, which takes `:not_bounded` or `:request_plus`.
+For `at_plus`, use the `consistent_with` method of `Options::Query` instead, and pass it a `MutationState` made from the results of your writes: `MutationState.new(result.mutation_token)`.
+Set either option, not both.
+
 Consider the following snippet:
 
 [source,ruby]
