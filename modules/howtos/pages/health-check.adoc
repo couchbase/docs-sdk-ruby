@@ -73,7 +73,7 @@ This is `0` when a Data Service connection is not ready.
 
 | `remote`
 | The address and port of the node.
-This is `0.0.0.0:0` for a Data Service connection that has not been established.
+This can be `0.0.0.0:0` for a Data Service connection that is not ready.
 
 | `local`
 | The address and port of the connection on the client.
@@ -152,7 +152,7 @@ The JSON report has the following structure:
 === Ping a Bucket
 
 The cluster has a connection to 1 Data Service node, and each open bucket has a connection to every Data Service node.
-To check every Data Service node, open a bucket and call `ping` on it:
+To check your Data Service nodes, open a bucket and call `ping` on it:
 
 [source,ruby]
 ----
@@ -161,17 +161,31 @@ include::devguide:example$ruby/health_check.rb[tag=ping-bucket]
 
 Without `service_types`, the report also includes the other services in your cluster.
 
+The report lists the Data Service connections that the bucket holds when you call `ping`:
+
+* While the SDK opens a connection, such as just after you open the bucket, its state is `:error`.
+* When a connection drops, the SDK replaces it.
+A ping during the replacement can return a report without that node.
+
+To confirm that every node is in the report, compare the number of endpoints with the number of nodes, as in <<ping-check>>.
+
 [#ping-check]
 === Check That Every Endpoint Responds
 
 The report contains the services that run on your cluster.
-To get a yes or no answer, check that each service your application needs is in the report, and that all its endpoints are `:ok`.
-Ping a bucket, so that the report covers every Data Service node:
+To get a yes or no answer, check the following for each service that your application needs:
+
+* The report has at least as many endpoints as there are nodes that run the service.
+* The state of every endpoint is `:ok`.
+
+Ping a bucket for this check, because a bucket has 1 connection to each Data Service node:
 
 [source,ruby]
 ----
 include::devguide:example$ruby/health_check.rb[tag=ping-check]
 ----
+
+Set `expected_nodes` to match your cluster, and update it when you add or remove nodes.
 
 Change the rule to suit your application.
 For example, you can accept 1 unavailable query endpoint when others respond.

@@ -33,17 +33,19 @@ puts result.to_json
 # end::ping-bucket[]
 
 # tag::ping-check[]
-def healthy?(result, required_services)
-  required_services.all? do |service|
+def healthy?(result, expected_nodes)
+  expected_nodes.all? do |service, count|
     endpoints = result.services.fetch(service, [])
-    endpoints.any? && endpoints.all? { |endpoint| endpoint.state == :ok }
+    endpoints.size >= count && endpoints.all? { |endpoint| endpoint.state == :ok }
   end
 end
 
+# The number of nodes that run each service
+expected_nodes = { kv: 1, query: 1 }
+
 bucket = cluster.bucket("travel-sample")
-services = [:kv, :query]
-result = bucket.ping(Options::Ping.new(service_types: services, timeout: 5_000))
-puts healthy?(result, services) ? "healthy" : "unhealthy"
+result = bucket.ping(Options::Ping.new(service_types: expected_nodes.keys, timeout: 5_000))
+puts healthy?(result, expected_nodes) ? "healthy" : "unhealthy"
 # end::ping-check[]
 
 # tag::diagnostics-basic[]
