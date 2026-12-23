@@ -53,6 +53,15 @@ The following example creates a new bucket, adding settings including making it 
 include::devguide:example$ruby/provisioning-resources-buckets.rb[tag=create]
 ----
 
+include::{version-common}@sdk:shared:partial$flush-info-pars.adoc[tag=after-creation]
+
+`cluster.bucket` raises `Error::BucketNotFound` until the bucket is available, so retry it, and then wait for the bucket's services:
+
+[source,ruby]
+----
+include::devguide:example$ruby/provisioning-resources-buckets.rb[tag=wait]
+----
+
 We can retrieve information on various settings:
 
 [source,ruby]
