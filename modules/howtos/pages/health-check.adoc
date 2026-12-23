@@ -1,0 +1,281 @@
+= Health Check
+:description: Check the health of your connections to Couchbase with Ping and Diagnostics.
+:page-topic-type: howto
+:page-aliases: concept-docs:health-check.adoc
+:page-toclevels: 2
+
+[abstract]
+{description}
+
+Use Health Check to find out whether your application can reach the database, and how quickly each service responds.
+The results help you tell a network problem from a database problem.
+
+
+[#when-to-use]
+== When to Use Ping and Diagnostics
+
+The {name-sdk} has 2 health check methods:
+
+[cols="1,2,2"]
+|===
+| Method | What it does | When to use it
+
+| `ping`
+| Sends a request to the services in your cluster, and reports the state and latency of every endpoint.
+| To check that services respond now, for example in a readiness check or when you investigate slow or failed requests.
+
+| `diagnostics`
+| Reports the state of the connections that the SDK already holds, without sending any requests.
+| To log connection states often and at low cost.
+|===
+
+Both methods return an object that you can read in your code, or convert to JSON for your logs.
+
+Health Check works with the `couchbase://` and `couchbases://` connection schemes.
+
+The examples use the following import and a connected `cluster`:
+
+[source,ruby]
+----
+include::devguide:example$ruby/health_check.rb[tag=imports]
+----
+
+For more information about how to connect, see xref:howtos:managing-connections.adoc[].
+
+
+[#ping]
+== Ping
+
+Call `ping` on a cluster:
+
+[source,ruby]
+----
+include::devguide:example$ruby/health_check.rb[tag=ping-basic]
+----
+
+`services` maps the name of each service to an array of its endpoints.
+Each endpoint has the following attributes:
+
+[cols="1,3"]
+|===
+| Attribute | Description
+
+| `id`
+| The unique identifier of the connection.
+
+| `state`
+| The result of the ping.
+See <<ping-states>>.
+
+| `latency`
+| The time that the ping took, in microseconds.
+This is `0` when a Data Service connection is not ready.
+
+| `remote`
+| The address and port of the node.
+This is `0.0.0.0:0` for a Data Service connection that has not been established.
+
+| `local`
+| The address and port of the connection on the client.
+
+| `error`
+| Details of the failure, when the state is `:error`.
+|===
+
+[#ping-states]
+=== Ping States
+
+The following states can appear in a ping report:
+
+[cols="1,3"]
+|===
+| State | Meaning
+
+| `:ok`
+| The service responded.
+
+| `:timeout`
+| The service did not respond before the timeout.
+
+| `:error`
+| The request failed, or the connection is not ready.
+|===
+
+[#ping-options]
+=== Choose Services and a Timeout
+
+To choose which services to ping, how long to wait, and an ID for the report, pass `Options::Ping`:
+
+[source,ruby]
+----
+include::devguide:example$ruby/health_check.rb[tag=ping-options]
+----
+
+`service_types` accepts `:kv`, `:query`, `:analytics`, `:search`, `:views`, `:management`, and `:eventing`.
+By default, `ping` checks all of these except `:eventing`.
+
+If you do not set `timeout`, each service uses its own timeout from the xref:ref:client-settings.adoc[client settings].
+Set a short `timeout` when something waits for the result, such as a health endpoint in your application.
+
+The JSON report has the following structure:
+
+[source,json]
+----
+{
+  "version": 2,
+  "id": "web-1",
+  "sdk": "cxx/1.5.1/33c90f2;Linux/x86_64",
+  "services": {
+    "kv": [
+      {
+        "id": "1b4d79-f295-1a47-f700-59a1bb64c56985",
+        "state": "ok",
+        "remote": "192.0.2.10:11210",
+        "local": "192.0.2.1:64836",
+        "latency": 586
+      }
+    ],
+    "query": [
+      {
+        "id": "7fe634-1ff7-a241-9420-c744dbac8dbe7c",
+        "state": "ok",
+        "remote": "192.0.2.10:8093",
+        "local": "192.0.2.1:64863",
+        "latency": 1521
+      }
+    ]
+  }
+}
+----
+
+[#ping-bucket]
+=== Ping a Bucket
+
+The cluster has a connection to 1 Data Service node, and each open bucket has a connection to every Data Service node.
+To check every Data Service node, open a bucket and call `ping` on it:
+
+[source,ruby]
+----
+include::devguide:example$ruby/health_check.rb[tag=ping-bucket]
+----
+
+Without `service_types`, the report also includes the other services in your cluster.
+
+[#ping-check]
+=== Check That Every Endpoint Responds
+
+The report contains the services that run on your cluster.
+To get a yes or no answer, check that each service your application needs is in the report, and that all its endpoints are `:ok`.
+Ping a bucket, so that the report covers every Data Service node:
+
+[source,ruby]
+----
+include::devguide:example$ruby/health_check.rb[tag=ping-check]
+----
+
+Change the rule to suit your application.
+For example, you can accept 1 unavailable query endpoint when others respond.
+
+
+[#diagnostics]
+== Diagnostics
+
+Call `diagnostics` on a cluster to see the connections that the SDK holds:
+
+[source,ruby]
+----
+include::devguide:example$ruby/health_check.rb[tag=diagnostics-basic]
+----
+
+The report covers the cluster connection, the connections of each open bucket, and the current HTTP connections to the other services.
+The SDK closes HTTP connections when they're idle, so the report lists a service such as Query when your application has used it recently.
+To check a service regardless of recent use, call <<ping,`ping`>>.
+
+Each endpoint has the same `id`, `remote`, and `local` attributes as in a ping report, and the following attributes:
+
+[cols="1,3"]
+|===
+| Attribute | Description
+
+| `state`
+| The state of the connection.
+See <<diagnostics-states>>.
+
+| `last_activity_us`
+| The time since the connection was last active, in microseconds.
+|===
+
+[#diagnostics-states]
+=== Diagnostics States
+
+The following states can appear in a diagnostics report:
+
+[cols="1,3"]
+|===
+| State | Meaning
+
+| `:connected`
+| The connection is ready to use.
+
+| `:connecting`
+| The SDK is opening the connection, which includes authentication.
+
+| `:disconnecting`
+| The SDK is closing the connection.
+
+| `:disconnected`
+| The endpoint is not reachable.
+|===
+
+[#diagnostics-json]
+=== Log the Report as JSON
+
+To add the report to your logs, convert it to JSON.
+You can set a `report_id` to find the report later:
+
+[source,ruby]
+----
+include::devguide:example$ruby/health_check.rb[tag=diagnostics-json]
+----
+
+The JSON report has the following structure:
+
+[source,json]
+----
+{
+  "version": 2,
+  "id": "web-1",
+  "sdk": "cxx/1.5.1/33c90f2;Linux/x86_64",
+  "services": {
+    "kv": [
+      {
+        "id": "3ab0e4-a92f-3346-7288-1ed8fe3d2f9bb2",
+        "state": "connected",
+        "remote": "192.0.2.10:11210",
+        "local": "192.0.2.1:64834",
+        "last_activity_us": 3755
+      }
+    ],
+    "mgmt": [
+      {
+        "id": "db44cb-782a-8642-fb03-44e3faf7a20363",
+        "state": "connected",
+        "remote": "192.0.2.10:8091",
+        "local": "192.0.2.1:64838",
+        "last_activity_us": 123192
+      }
+    ]
+  }
+}
+----
+
+NOTE: The Management Service is `:management` in a ping report and `:mgmt` in a diagnostics report.
+
+
+== Further Reading
+
+* xref:howtos:error-handling.adoc[]
+* xref:howtos:collecting-information-and-logging.adoc[]
+* xref:concept-docs:response-time-observability.adoc[]
+* xref:ref:client-settings.adoc[]
+* {sdk-api-link}[API Reference^]
