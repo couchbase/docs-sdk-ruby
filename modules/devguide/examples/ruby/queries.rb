@@ -75,6 +75,14 @@ cluster.query(
     options)
 # end::read-only[]
 
+# tag::timeout[]
+options = Options::Query.new
+options.timeout = 10_000
+cluster.query(
+    'SELECT COUNT(*) AS airport_count FROM `travel-sample` WHERE type = "airport"',
+    options)
+# end::timeout[]
+
 # tag::print-metrics[]
 options = Cluster::QueryOptions.new
 options.metrics = true

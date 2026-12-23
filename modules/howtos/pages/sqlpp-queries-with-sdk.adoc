@@ -130,6 +130,21 @@ Select this when consistency is always more important than performance.
 include::devguide:example$ruby/queries.rb[tag=scan-consistency]
 ----
 
+== Timeout
+
+Use the `timeout` option to set how long the SDK waits for a query, in milliseconds.
+If you don't set it, the SDK uses the xref:ref:client-settings.adoc#timeout-options-reference[Query Timeout] client setting, which is 75 seconds by default.
+
+[source,ruby]
+----
+include::devguide:example$ruby/queries.rb[tag=timeout]
+----
+
+When the time runs out, the SDK raises an `Error::Timeout`.
+If the query is marked as readonly, this is an `Error::UnambiguousTimeout`, and no data was changed.
+For any other query it can be an `Error::AmbiguousTimeout`, which means the statement might have changed data.
+Check the data before you run the statement again.
+
 
 == Querying at Scope Level
 
