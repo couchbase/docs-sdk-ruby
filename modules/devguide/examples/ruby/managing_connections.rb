@@ -37,15 +37,15 @@ cluster = Cluster("couchbases://127.0.0.1?trust_certificate=/path/to/certificate
 #end::tls[]
 
 #tag::dnssrv[]
-options = Couchbase::ClusterOptions.new
+options = Couchbase::Options::Cluster.new
 options.authenticator = Couchbase::PasswordAuthenticator.new("Administrator", "password")
-cluster = Cluster.connect("couchbases://example.com", options)
+cluster = Couchbase::Cluster.connect("couchbases://example.com", options)
 #end::dnssrv[]
 
 #tag::dnssrv-off[]
-options = Couchbase::ClusterOptions.new
+options = Couchbase::Options::Cluster.new
 options.authenticator = Couchbase::PasswordAuthenticator.new("Administrator", "password")
-cluster = Cluster.connect("couchbases://example.com?enable_dns_srv=false", options)
+cluster = Couchbase::Cluster.connect("couchbases://example.com?enable_dns_srv=false", options)
 #end::dnssrv-off[]
 
 #tag::explicitports[]
