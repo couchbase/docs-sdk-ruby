@@ -27,3 +27,17 @@ Cluster.connect("couchbases://localhost?trust_certificate=/tmp/ca.pem", options)
 options.authenticator = PasswordAuthenticator.ldap_compatible("Administrator", "password")
 Cluster.connect("couchbase://localhost", options)
 # end::auth3[]
+
+def get_token
+  "your-jwt"
+end
+
+# tag::jwt-connect[]
+# Replace get_token with code that gets a token from your identity provider.
+options = Options::Cluster.new(authenticator: JWTAuthenticator.new(get_token))
+cluster = Cluster.connect("couchbases://your-ip", options)
+# end::jwt-connect[]
+
+# tag::jwt-refresh[]
+cluster.update_authenticator(JWTAuthenticator.new(get_token))
+# end::jwt-refresh[]
