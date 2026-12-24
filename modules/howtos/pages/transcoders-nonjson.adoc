@@ -28,6 +28,7 @@ It converts values with Ruby's `json` library, and sets the JSON common flags.
 
 Pass a `Hash`, `Array`, `String`, number, boolean, or `nil`.
 To store an object of your own class, define `to_json(*args)` in the class or convert the object to a `Hash`.
+To leave a field out of the document, omit it from the `to_json` output or from the `Hash`.
 Without its own `to_json` method, an object is stored as the text that `to_s` returns.
 When you read the document, `content` returns a JSON object as a `Hash` with string keys:
 
