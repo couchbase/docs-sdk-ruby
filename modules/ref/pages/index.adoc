@@ -50,7 +50,7 @@ but the complete set of discussion docs for the SDK is listed and linked below:
 * xref:concept-docs:querying-your-data.adoc[Service Selection / Querying Your Data]
 ** xref:concept-docs:understanding-views.adoc[Map Reduce Views] [Deprecated]
 ** xref:concept-docs:n1ql-query.adoc[Query]
-** xref:concept-docs:full-text-search-overview.adoc[Search]
+** xref:concept-docs:full-text-search-overview.adoc[Full-Text Search]
 
 
 
