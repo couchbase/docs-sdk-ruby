@@ -169,4 +169,4 @@ We have a xref:ref:error-codes.adoc[listing of error messages], with some pointe
 
 == Additional Resources
 
-Diagnostic methods are available to check on the xref:health-check.adoc[health of the cluster].
+To check your connections to the cluster, see xref:health-check.adoc[].

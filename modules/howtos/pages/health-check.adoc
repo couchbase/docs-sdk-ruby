@@ -187,6 +187,9 @@ include::devguide:example$ruby/health_check.rb[tag=ping-check]
 
 Set `expected_nodes` to match your cluster, and update it when you add or remove nodes.
 
+Just after you open a bucket, its connections can still be opening.
+When your application starts, retry the check for a few seconds before you report a failure.
+
 Change the rule to suit your application.
 For example, you can accept 1 unavailable query endpoint when others respond.
 
@@ -217,6 +220,7 @@ See <<diagnostics-states>>.
 
 | `last_activity_us`
 | The time since the connection was last active, in microseconds.
+This is `nil` before the first activity on the connection.
 |===
 
 [#diagnostics-states]
@@ -238,7 +242,7 @@ The following states can appear in a diagnostics report:
 | The SDK is closing the connection.
 
 | `:disconnected`
-| The endpoint is not reachable.
+| The connection is not open.
 |===
 
 [#diagnostics-json]
