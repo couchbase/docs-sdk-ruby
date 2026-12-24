@@ -77,7 +77,7 @@ couchbase://nodeA.example.com,nodeB.example.com
 couchbases://127.0.0.1?enable_dns_srv=false&query_timeout=10000
 ----
 
-The full list of recognized parameters is in the table below.
+The full list of recognized parameters is documented in the xref:ref:client-settings.adoc[client settings reference].
 
 A connection string must be prefixed by either `couchbase://` or `couchbases://`.
 
