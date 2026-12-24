@@ -1,266 +1,184 @@
-= Transcoders and Non-JSON Documents
-:description: The Ruby SDK supports common JSON document requirements out-of-the-box.
+= Transcoders & Non-JSON Documents
+:description: Use transcoders to store strings, binary data, and your own formats.
 :page-topic-type: howtos
 
 [abstract]
 {description}
-Custom transcoders and serializers provide support for applications needing to perform advanced operations, including supporting non-JSON data.
 
-The Ruby SDK uses the concepts of transcoders and serializers, which are used whenever data is sent to or retrieved from Couchbase Server.
+A transcoder converts a value to bytes when you write a document, and converts the bytes back to a value when you read it.
+It also sets the document's xref:concept-docs:nonjson.adoc#devguide_nonjson_itmflags[common flags], which record whether the content is JSON, a string, or binary data.
 
-When sending data to Couchbase, the SDK passes the Object being sent to a transcoder.
-The transcoder can either reject the Object as being unsupported, or convert it into a `byte[]` and a Common Flag.
-The Common Flag specifies whether the data is JSON, a non-JSON string, or raw binary data.
-It may, but does not have to, use a serializer to perform the byte conversion.
+The default transcoder converts values to and from JSON.
+Choose another transcoder to store data that's not JSON, or to work with a different JSON library.
 
-On retrieving data from Couchbase, the fetched `byte[]` and Common Flag are passed to a transcoder.  
-The transcoder converts the bytes into a concrete class (the application specifies the required type) if possible.  
-It may use a serializer for this.
+The samples on this page use a `collection`, and the following import.
+To get a collection, see xref:hello-world:start-using-sdk.adoc[].
 
-NOTE: Many applications will not need to be aware of transcoders and serializers, as the defaults support most standard JSON use cases.
-The information in this page is only needed if the application has an advanced use-case, likely involving either non-JSON data, or a requirement for a particular JSON serialization library.
-
-Details of the behavior of the API can be found in the https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/JsonTranscoder.html[API documentation].
+[source,ruby]
+----
+include::devguide:example$ruby/transcoding.rb[tag=imports]
+----
 
 
-////
-== Default Behaviour
-The `ClusterEnvironment` contains a global transcoder and serializer, which by default are  `JsonTranscoder` and `DefaultJsonSerializer`.
+[#default-behavior]
+== Default Behavior
 
-`DefaultJsonSerializer` uses the high-performance JSON library https://github.com/FasterXML/jackson[Jackson] for serializing and deserializing byte arrays to and from concrete objects.
+Reads and writes use https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/JsonTranscoder.html[`JsonTranscoder`^] unless you specify another transcoder.
+It converts values with Ruby's `json` library, and sets the JSON common flags.
 
-On sending data to Couchbase, `JsonTranscoder` will send Objects to its serializer (`DefaultJsonSerializer` by default) to convert into a `byte[]`.
-The serialized bytes are then sent to the Couchbase Server, along with a Common Flag of JSON.
+Pass a `Hash`, `Array`, `String`, number, boolean, or `nil`.
+To store an object of your own class, define `to_json(*args)` in the class or convert the object to a `Hash`.
+Without its own `to_json` method, an object is stored as the text that `to_s` returns.
+When you read the document, `content` returns a JSON object as a `Hash` with string keys:
 
-`JsonTranscoder` will pass any Object to its serializer, apart from a `byte[]`.  
-It will reject this with an InvalidArgumentException, as it is ambiguous how it should be handled.
+[source,ruby]
+----
+include::devguide:example$ruby/transcoding.rb[tag=default]
+----
 
-On retrieving data from Couchbase, `JsonTranscoder` passes the fetched `byte[]` and Common Flag to its serializer (`DefaultJsonSerializer` by default) to convert into a concrete class.
 
-This table summarizes that information, and this more concise form will be used to describe the other transcoders included in the SDK.
+[#choosing-a-transcoder]
+== Choosing a Transcoder
 
-[cols="3", options="header"]
+Set the transcoder for each operation, in the `transcoder` option.
+Use the same transcoder to write a document and to read it.
+
+* To write, set the option for an operation that writes a whole document, such as `insert`, `upsert`, or `replace`.
+* To read, set the option for an operation that reads a whole document, such as `get`, or pass the transcoder to the result's `content` method.
+
+[cols="2,2,1"]
 |===
-|Item
-|Result
-|Common Flag
+| Transcoder | Accepts | Common flags
 
-|String
-|Results of serializer
-|JSON
+| `JsonTranscoder`
+| Values that the `json` library converts
+| JSON
 
-|byte[]
-|InvalidArgumentException
-|-
+| <<raw-json-transcoder,`RawJsonTranscoder`>>
+| `String`
+| JSON
 
-|Other `Object`
-|Results of serializer
-|JSON
+| <<raw-string-transcoder,`RawStringTranscoder`>>
+| `String` with valid encoding
+| String
+
+| <<raw-binary-transcoder,`RawBinaryTranscoder`>>
+| `String`
+| Binary
 |===
 
-== Using Custom Jackson
-As described above, the default serializer (`DefaultJsonSerializer`) uses Jackson for serializing objects.
-(This Jackson dependency is shaded into a different namespace, so that it does not clash with any Jackson used by your application.)
 
-If Jackson is on the application's classpath, the SDK will instead automatically default to using this.
-It does this during `ClusterEnvironment` creation: if no serializer has been specified, and if Jackson is detected on the classpath, then a `JacksonJsonSerializer` is used as the global default serializer instead of `DefaultJsonSerializer`.  
-This will create and use a Jackson `ObjectMapper` from the standard `com.fasterxml.jackson.databind` package.
-
+[#raw-json-transcoder]
 == RawJsonTranscoder
-The RawJsonTranscoder provides the ability for the application to explicitly specify that the data they are storing or retrieving is JSON.
-This transcoder does not accept a serializer, and always performs straight pass through of the data to the server.
-This enables the application to avoid unnecessary parsing costs when they are certain they are using JSON data.
 
-It only accepts Strings and `byte[]`.
+`RawJsonTranscoder` stores and returns JSON unchanged, without parsing it.
+Use it when your application already has serialized JSON, uses a different JSON library, or passes JSON on to another system.
+The default transcoder stores a `String` as a JSON string value, in quotes.
 
-[cols="3", options="header"]
-|===
-|Item
-|Result
-|Common Flag
+Make sure that the content is valid JSON before you store it, because the transcoder passes it through unchecked.
 
-|String
-|Passthrough
-|JSON
-
-|byte[]
-|Passthrough
-|JSON
-
-|Other `Object`
-|InvalidArgumentException
-|-
-|===
-
-This transcoder is particularly useful when working with third-party JSON libraries.
-Here we want to use https://github.com/google/gson[Google Gson] for serialization, instead of the default Jackson:
-
-[source,java]
+[source,ruby]
 ----
-include::example$Transcoding.java[tag=gson-encode,indent=0]
+include::devguide:example$ruby/transcoding.rb[tag=raw-json]
 ----
 
-Since Gson has already done the serialization work, we don't want to use the default `JsonTranscoder`, as this will run the provided String needlessly through `DefaultJsonSerializer` (Jackson).
-Instead, RawJsonTranscoder is used, which just passes through the serialized bytes, and stores them in Couchbase with the JSON Common Flag set.
 
-Similarly, the same transcoder is used on reading the document, so the raw bytes can be retrieved in a String without going through `DefaultJsonSerializer` (Jackson).  
-Gson can then be used for the deserialization.
-
-[source,java]
-----
-include::example$Transcoding.java[tag=gson-decode,indent=0]
-----
-
+[#non-json-transcoders]
 == Non-JSON Transcoders
-It is most common to store JSON with Couchbase.
-However, it is possible to store non-JSON documents, such as raw binary data, perhaps using an concise binary encoding like https://msgpack.org[MessagePack] or https://cbor.io/[CBOR], in the Key-Value store.
 
-NOTE: It's important to note that the Couchbase Data Platform includes multiple components other than the Key-Value store -- including Query and its indexes, Search Service, analytics, and eventing -- and these are optimized for JSON and will either ignore or provide limited functionality with non-JSON documents.
+You can store strings and binary data, such as images or https://msgpack.org[MessagePack^], with the Data Service.
+Use JSON for documents that you want to query, index, or search.
 
-Also note that some simple data types can be stored directly as JSON, without recourse to non-JSON transcoding.
-A valid JSON document can be a simple integer (`42`), string (`"hello"`), array (`[1,2,3]`), boolean (`true`, `false`) and the JSON `null` value.
-
+[#raw-string-transcoder]
 === RawStringTranscoder
-The RawStringTranscoder provides the ability for the user to explicitly store and retrieve raw string data with Couchbase.
-It can be used to avoid the overhead of storing the string as JSON, which requires two bytes for double quotes, plus potentially more for escaping characters.
 
-Note that this transcoder does not accept a serializer, and always performs straight passthrough of the data to the server.  It only accepts Strings.
+`RawStringTranscoder` stores a `String` unchanged, and sets the string common flags.
+The string is stored without the quotes and escape characters that JSON adds.
 
-[cols="3", options="header"]
-|===
-|Item
-|Result
-|Common Flag
-
-|String
-|Passthrough
-|String
-
-|byte[]
-|InvalidArgumentException
-|-
-
-|Other `Object`
-|InvalidArgumentException
-|-
-|===
-
-Here’s an example of using the `RawStringTranscoder`:
-
-[source,java]
+[source,ruby]
 ----
-include::example$Transcoding.java[tag=string,indent=0]
+include::devguide:example$ruby/transcoding.rb[tag=raw-string]
 ----
 
+[#raw-binary-transcoder]
 === RawBinaryTranscoder
-The RawBinaryTranscoder provides the ability for the user to explicitly store and retrieve raw byte data to Couchbase.
-The transcoder does not perform any form of real transcoding, and does not take a serializer, but rather passes the data through and assigns the appropriate binary Common Flag.
 
-[cols="3", options="header"]
-|===
-|Item
-|Result
-|Common Flag
+`RawBinaryTranscoder` stores the bytes of a `String` unchanged, and sets the binary common flags.
 
-|String
-|InvalidArgumentException
-|-
+The SDK returns content in Ruby's default external encoding.
+For binary data, set the encoding to `Encoding::BINARY` after you read it:
 
-|byte[]
-|Passthrough
-|Binary
-
-|Other `Object`
-|InvalidArgumentException
-|-
-|===
-
-Here’s an example of using the `RawBinaryTranscoder`:
-
-[source,java]
+[source,ruby]
 ----
-include::example$Transcoding.java[tag=binary,indent=0]
+include::devguide:example$ruby/transcoding.rb[tag=raw-binary]
 ----
 
-== Custom Transcoders and Serializers
-More advanced transcoding needs can be accomplished if the application implements their own transcoders and serializers.
 
-=== Creating a Custom Serializer
-We saw above one example of using Google Gson with the `RawJsonTranscoder`, but it requires the application to explicitly serialize and deserialize objects each time.  
-By creating a custom Gson serializer, we can avoid this.
+[#handling-errors]
+== Handling Transcoder Errors
 
-It’s easy to create a serializer.  Simply implement the `JsonSerializer` interface’s three methods:
-[source,java]
+A write raises an error when the transcoder does not accept the value:
+
+* The 3 raw transcoders raise `Error::EncodingFailure` for a value that's not a `String`.
+* `JsonTranscoder` and `RawStringTranscoder` raise `Error::EncodingFailure` for a `String` that's not valid in its encoding.
+* `JsonTranscoder` raises an error from the `json` library, such as `JSON::GeneratorError`, for a value that the library does not convert.
+For binary data, use <<raw-binary-transcoder,`RawBinaryTranscoder`>>.
+
+When you read a document, the `content` method checks the common flags and decodes the document.
+If the flags are for another format, `content` raises `Error::DecodingFailure`.
+For example, this happens when you read a binary document with the default transcoder:
+
+[source,ruby]
 ----
-include::example$Transcoding.java[tag=gson-serializer,indent=0]
-----
-
-NOTE: The `TypeRef` overload is optional, and is only used if the application explicitly uses it with for example `result.contentAs(new TypeRef<String> {})`, which is an uncommon requirement.  
-It is fine to throw an exception from this method rather than implementing it, if it is not needed.
-
-In this case, there is no need to provide a custom transcoder.
-The <<Default Behaviour,table for `JsonTranscoder`>> shows that it already does what we need: for any Object (that’s not a `byte[]`), it sends it to its serializer, and then stores the result in Couchbase with the JSON Common Flag set.
-All we need to do is change the serializer, as so:
-
-[source,java]
-----
-include::example$Transcoding.java[tag=gson-custom-encode,indent=0]
+include::devguide:example$ruby/transcoding.rb[tag=errors]
 ----
 
-And for decoding:
+A document with flags of 0 has no recorded format, so all 4 transcoders accept it.
+`JsonTranscoder` then raises `JSON::ParserError` if the content is not valid JSON.
 
-[source,java]
+
+[#custom-transcoder]
+== Creating a Custom Transcoder
+
+Create your own transcoder to store another format.
+A transcoder is an object with 2 methods:
+
+* `encode(document)` returns an array with the encoded `String` and the flags.
+* `decode(blob, flags)` returns the decoded value.
+
+The common flags value is in the top 8 bits of the flags: 2 for JSON, 3 for binary data, and 4 for a string.
+
+This example stores an array of ledger entries as CSV.
+CSV is not JSON, so the transcoder sets the binary common flags.
+The binary flags do not identify the format, so `decode` checks the CSV header as well as the flags:
+
+[source,ruby]
 ----
-include::example$Transcoding.java[tag=gson-custom-decode,indent=0]
-----
-
-If you want to use Gson for all JSON serialization, you can register it as the global JSON serializer when creating a `ClusterEnvironment`:
-
-[source,java]
-----
-include::example$Transcoding.java[tag=gson-register-1,indent=0]
-----
-
-The default global `JsonTranscoder` will be initialized with this serializer.
-Now our GsonSerializer will be automatically used by all operations, without needing to provide a transcoder each time.
-
-=== Creating a Custom Transcoder
-Let’s look at a more complex example: encoding the JSON alternative, https://msgpack.org[MessagePack].
-MessagePack is a compact binary data representation, so it should be stored with the binary Common Flag.
-The Common Flag is chosen by the transcoder, and none of the existing transcoders matches our needs (`RawBinaryTranscoder` does set the binary flag, but it passes data through directly rather than using a serializer).  
-So we need to write one.
-
-Start by creating a new serializer for MessagePack.  This is similar to the GsonSerializer example above:
-
-[source,java]
-----
-include::example$Transcoding.java[tag=msgpack-serializer,indent=0]
+include::devguide:example$ruby/transcoding.rb[tag=csv-transcoder]
 ----
 
-And now create a transcoder that uses the `MsgPackSerializer`, and sets the binary Common Flag when storing the data:
+NOTE: The example is for whole-number amounts, and for values without commas, quotes, or line breaks.
+Use a CSV library to handle other values.
 
-[source,java]
+Use the custom transcoder in the same way as the others:
+
+[source,ruby]
 ----
-include::example$Transcoding.java[tag=msgpack-transcoder,indent=0]
+include::devguide:example$ruby/transcoding.rb[tag=csv-use]
 ----
 
-Note the use of `BINARY_COMPAT_FLAGS`.  The other Common Flags that can be used are `JSON_COMPAT_FLAGS` and `STRING_COMPAT_FLAGS`.  
-Any other flags in `CodecFlags` are for legacy purposes and internal SDK usage, and should not be used.
+[#no-transcoder]
+=== Reading a Document Without a Transcoder
 
-Now we can use the new transcoder to seamlessly store MessagePack data in Couchbase Server:
+To get the stored bytes of any document, whatever its flags, set the transcoder to `nil`:
 
-[source,java]
+[source,ruby]
 ----
-include::example$Transcoding.java[tag=msgpack-encode,indent=0]
+include::devguide:example$ruby/transcoding.rb[tag=no-transcoder]
 ----
-////
-
-== Further reading
-
-// * For _Common flags_, setting the data format used, see the xref:ref:data-structures.adoc#common-flags[Data Structures reference].
-// * _Format flags_ for ancient SDKs are still available for compatibility, if you are porting a long-lived legacy app. See the xref:ref:data-structures.adoc#legacy-formats[Legacy formats reference].
-* If you want to work with binary documents and our Search Service, you might like to take a look at https://github.com/khanium/couchbase-fts-binary
 
 
+== Further Reading
 
-
+* xref:concept-docs:nonjson.adoc[] describes the common flags and the formats they stand for.
+* xref:howtos:kv-operations.adoc[] covers the operations that read and write documents.
