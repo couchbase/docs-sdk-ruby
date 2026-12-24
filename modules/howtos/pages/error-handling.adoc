@@ -170,3 +170,5 @@ We have a xref:ref:error-codes.adoc[listing of error messages], with some pointe
 == Additional Resources
 
 To check your connections to the cluster, see xref:health-check.adoc[].
+
+For a list of errors and their causes, see xref:ref:error-codes.adoc[].
