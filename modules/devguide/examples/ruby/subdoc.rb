@@ -251,3 +251,17 @@ collection.mutate_in("some_doc", [
     MutateInSpec.insert("foo", "bar")
 ])
 # end::durability[]
+
+# tag::xattr-write[]
+collection.mutate_in("hotel_1368", [
+    MutateInSpec.upsert("audit.reviewed_by", "jsmith").xattr.create_path
+])
+# end::xattr-write[]
+
+# tag::xattr-read[]
+result = collection.lookup_in("hotel_1368", [
+    LookupInSpec.get("audit.reviewed_by").xattr
+])
+puts "Reviewed by: #{result.content(0)}"
+#=> Reviewed by: jsmith
+# end::xattr-read[]
