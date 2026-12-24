@@ -198,6 +198,12 @@ puts "foo.bar: #{collection.get("some_doc").content["foo"]["bar"]}"
 #=> foo.bar: ["hello", "cruel", "world"]
 # end::array-insert[]
 
+# tag::array-replace[]
+collection.mutate_in("hotel_1368", [
+    MutateInSpec.replace("public_likes[0]", "Mike Rutherford")
+])
+# end::array-replace[]
+
 # tag::counter-inc[]
 result = collection.mutate_in("hotel_1368", [
     MutateInSpec.increment("logins", 1)
