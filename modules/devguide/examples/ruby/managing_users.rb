@@ -119,7 +119,8 @@ user_cluster = Cluster.connect("couchbase://localhost", options)
 user_cluster.users.change_password(new_password)
 user_cluster.disconnect
 
-# Connect again with the new password.
+# Give the new password a moment to apply, then connect again.
+sleep(1)
 options = Cluster::ClusterOptions.new
 options.authenticate("testUsername", new_password)
 user_cluster = Cluster.connect("couchbase://localhost", options)
