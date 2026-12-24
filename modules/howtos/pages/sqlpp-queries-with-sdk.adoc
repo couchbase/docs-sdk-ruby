@@ -86,6 +86,9 @@ If no exception gets raised the request succeeded and provides access to both th
 include::devguide:example$ruby/queries.rb[tag=client-context-id]
 ----
 
+If a query fails, the SDK raises an error, such as `Error::ParsingFailure` or `Error::PlanningFailure`.
+For what each error means, see xref:ref:error-codes.adoc[].
+
 The `QueryMetaData` provides insight into some basic profiling/timing information as well as information like the `clientContextId`.
 
 .QueryMetaData
