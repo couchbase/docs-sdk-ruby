@@ -156,8 +156,73 @@ There is a full example in the https://github.com/couchbase/couchbase-ruby-clien
 
 == Index Management
 
-In general,you will rarely need to work with Index Managers from the SDK.
-For those occasions when you do, please see the relevant API docs, linked xref:#further-reading-api-guides[below].
+In general, you will rarely need to work with Index Managers from the SDK.
+For those occasions when you do, this section shows how to manage query indexes.
+For the other index managers, see the API docs, linked xref:#further-reading-api-guides[below].
+
+=== QueryIndexManager
+
+The `CollectionQueryIndexManager` class contains the means for managing the query indexes on a collection.
+It can be instantiated through the `Collection#query_indexes` method.
+
+[source,ruby]
+----
+include::devguide:example$ruby/query_index_manager.rb[tag=creating-index-mgr,indent=0]
+----
+
+The manager works on the indexes of one collection.
+To manage the indexes on another collection, call `query_indexes` on that collection.
+
+include::{version-common}@sdk:shared:partial$flush-info-pars.adoc[tag=query-index-manager-intro]
+
+The example below shows how to create a simple primary index on the collection, by calling the `create_primary_index` method.
+
+.Creating a primary index
+
+[source,ruby]
+----
+include::devguide:example$ruby/query_index_manager.rb[tag=primary,indent=0]
+----
+
+When a primary index name is not specified, the SDK will create the index as `#primary` by default.
+However, if you wish to provide a custom name, you can set `index_name` in the `CreatePrimaryIndex` options.
+
+The example also sets the `ignore_if_exists` option.
+When set to `true`, this option ensures that an error is not raised if an index under the same name already exists.
+
+Creating a _secondary_ index follows a similar approach, with some minor differences:
+
+.Creating a secondary index
+
+[source,ruby]
+----
+include::devguide:example$ruby/query_index_manager.rb[tag=secondary,indent=0]
+----
+
+The `create_index` method requires an index name to be provided, along with the fields to create the index on.
+
+Indexes can take a long time to build if the collection contains a lot of documents.
+In these situations, build the indexes in the background.
+To do this, set the `deferred` option to `true`, and then call the `build_deferred_indexes` method.
+Use the `watch_indexes` method to wait until the indexes are online.
+
+.Deferring index creation
+
+[source,ruby]
+----
+include::devguide:example$ruby/query_index_manager.rb[tag=defer-indexes,indent=0]
+----
+
+To delete a query index you can use the `drop_index` or `drop_primary_index` methods.
+Which one you use depends on the type of query index you wish to drop.
+To drop a primary index that has a custom name, call `drop_index` with that name.
+
+.Deleting an index
+
+[source,ruby]
+----
+include::devguide:example$ruby/query_index_manager.rb[tag=drop-primary-or-secondary-index,indent=0]
+----
 
 
 == View Management
