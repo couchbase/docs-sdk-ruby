@@ -338,6 +338,8 @@ include::devguide:example$ruby/kv_operations.rb[tag=range-scan-all-document-ids,
 It is possible to perform scoped key-value operations on named xref:{version-server}@server:learn:data/scopes-and-collections.adoc[`Collections`] _with Couchbase Server release 7.x_.
 See the https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Collection.html[API docs] for more information.
 
+include::{version-common}@sdk:shared:partial$start-using-sdk.adoc[tag=collection-limits]
+
 Here is an example showing an upsert in the `users` collection, which lives in the `travel-sample.tenant_agent_00` keyspace:
 
 [source,ruby]
