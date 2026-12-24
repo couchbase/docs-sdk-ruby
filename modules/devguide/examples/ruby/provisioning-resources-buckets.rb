@@ -14,7 +14,20 @@ settings.ram_quota_mb = 100
 settings.flush_enabled = true
 measure("New bucket #{bucket_name.inspect} created") { cluster.buckets.create_bucket(settings) }
 # end::create[]
-sleep(1)
+
+# tag::wait[]
+attempt = 1
+begin
+  bucket = cluster.bucket(bucket_name)
+rescue Error::BucketNotFound
+  raise if attempt == 10
+
+  sleep(0.2 * attempt)
+  attempt += 1
+  retry
+end
+bucket.wait_until_ready(10_000) # milliseconds
+# end::wait[]
 
 # tag::get[]
 settings = cluster.buckets.get_bucket(bucket_name)
