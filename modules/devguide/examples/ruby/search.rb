@@ -231,6 +231,33 @@ puts "Reported total rows: #{result.meta_data.metrics.total_rows}"
 # Reported total rows: 41
 # end::highlight[]
 
+# tag::match_operator[]
+query = Cluster::SearchQuery.match("hop beer")
+query.operator = :and
+result = cluster.search_query("my-index-name", query)
+result.rows.each do |row|
+  puts "id: #{row.id}, score: #{row.score}"
+end
+# end::match_operator[]
+
+# tag::locations[]
+options = Cluster::SearchOptions.new
+options.include_locations = true
+result = cluster.search_query(
+    "my-index-name",
+    Cluster::SearchQuery.match("banana"),
+    options
+  )
+result.rows.each do |row|
+  next unless row.locations
+
+  row.locations.get_all.each do |location|
+    puts "#{row.id}: #{location.term} in #{location.field}, " \
+         "start #{location.start_offset}, end #{location.end_offset}"
+  end
+end
+# end::locations[]
+
 # tag::sort[]
 options = Cluster::SearchOptions.new
 options.sort = [
