@@ -234,6 +234,22 @@ puts "some_doc: #{collection.get("some_doc").content}"
 #=> some_doc: {"level_0"=>{"level_1"=>{"foo"=>{"bar"=>{"phone"=>{"num"=>"311-555-0101"}}}}}}
 # end::create-path[]
 
+# tag::concurrent[]
+threads = [
+    Thread.new do
+      collection.mutate_in("hotel_1368", [
+          MutateInSpec.array_append("public_likes", ["Ann Smith"])
+      ])
+    end,
+    Thread.new do
+      collection.mutate_in("hotel_1368", [
+          MutateInSpec.array_append("reviews", [{"author" => "Nedra Cronin", "content" => "Very nice hotel"}])
+      ])
+    end
+]
+threads.each(&:join)
+# end::concurrent[]
+
 # tag::cas[]
 get_result = collection.get("player432")
 

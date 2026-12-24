@@ -345,16 +345,24 @@ include::devguide:example$ruby/subdoc.rb[tag=lookupin-all-replicas]
 
 Subdoc mostly eliminates the need for tracking the xref:concurrent-document-mutations.adoc[CAS] value.
 Subdoc operations are atomic and therefore if two different threads access two different sub-documents then no conflict will arise.
+For example, the following two operations can execute concurrently without any risk of conflict:
 
 [source,ruby]
 ----
-include::devguide:example$ruby/subdoc.rb[tag=cas]
+include::devguide:example$ruby/subdoc.rb[tag=concurrent]
 ----
 
 Even when modifying the _same_ part of the document, operations will not necessarily conflict.
 For example, two concurrent _subdoc-array-append_ operations to the same array will both succeed, never overwriting the other.
 
 While CAS is no longer so strongly required to ensure document updates are preserved, as Sub-Doc reduces the chance of losing a mutation, it may still be needed to ensure document state remains consistent over multiple invocations of _mutate-in_: Sometimes it's important to ensure the entire document didn't change state since the last operation, such as in the case _subdoc-remove_ operations to ensure that the element being removed was not already replaced by something else.
+
+If CAS is required then it can be provided like this:
+
+[source,ruby]
+----
+include::devguide:example$ruby/subdoc.rb[tag=cas]
+----
 
 
 
