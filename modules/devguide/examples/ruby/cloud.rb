@@ -1,10 +1,11 @@
 # tag::imports[]
 require "couchbase"
+include Couchbase # to avoid repeating module name
 # end::imports[]
 
 # tag::connect[]
 # Update these credentials for your Capella instance!
-options = Cluster::Options::Cluster.new
+options = Options::Cluster.new
 options.authenticate("username", "Password!123")
 
 # Sets a pre-configured profile called "wan-development" to help avoid latency issues
