@@ -26,36 +26,45 @@ In order to use sub-document operations you need to specify a _path_ indicating 
 The _path_ follows {sqlpp} syntax xref:#[below^], and xref:{version-server}@server:n1ql:n1ql-intro/queriesandresults.adoc[{sqlpp} Queries and Results]).
 Considering the document:
 
-.customer123.json
+.hotel_1368.json
 [source,json]
 ----
 {
-  "name": "Douglas Reynholm",
-  "email": "douglas@reynholmindustries.com",
-  "addresses": {
-    "billing": {
-      "line1": "123 Any Street",
-      "line2": "Anytown",
-      "country": "United Kingdom"
-    },
-    "delivery": {
-      "line1": "123 Any Street",
-      "line2": "Anytown",
-      "country": "United Kingdom"
-    }
+  "title": "Ayr (Scotland)",
+  "name": "Enterkine House Hotel",
+  "address": "by Annbank. Ayrshire",
+  "directions": "5 miles off A77, follow B742 to Mossblown then Annbank",
+  "phone": "+44 1292 520580",
+  "tollfree": null,
+  "email": null,
+  "fax": null,
+  "url": "http://www.enterkine.com",
+  "checkin": "2.00pm",
+  "checkout": "11am",
+  "price": "from £100",
+  "geo": {
+    "lat": 55.48034590743372,
+    "lon": -4.51612114906311,
+    "accuracy": "ROOFTOP"
   },
-  "purchases": {
-    "complete": [
-      339, 976, 442, 666
-    ],
-    "abandoned": [
-      157, 42, 999
-    ]
-  }
+  "type": "hotel",
+  "id": 1368,
+  "country": "United Kingdom",
+  "city": "South Ayrshire",
+  "state": null,
+  "reviews": [],
+  "public_likes": ["Georgette Rutherford V", "Ms. Devante Bruen", "Anderson Schmidt", "Mr. Kareem Harvey", "Tessie Shields", "Floyd Bradtke III", "Maurice McDermott", "Michel Franecki", "Laila Ernser"],
+  "vacancy": true,
+  "description": "four star country house hotel situated in 350 acres of woodland estate yet only 10 mins from Prestwick ,Ayr and Troon. Award winning food by Paul Moffat and team",
+  "alias": null,
+  "pets_ok": false,
+  "free_breakfast": true,
+  "free_internet": false,
+  "free_parking": false
 }
 ----
 
-The paths `name`, `addresses.billing.country` and `purchases.complete[0]` are all valid paths.
+The paths `name`, `geo.lat` and `public_likes[0]` are all valid paths.
 
 == Retrieving
 
@@ -190,7 +199,7 @@ $result = $collection->mutateIn("my_array", [
 
 
 
-If you wish to create an array if it does not exist and also push elements to it within the same operation you may use the <<subdoc-create-parents,_create-path_>> option:
+If you wish to create an array if it does not exist and also push elements to it within the same operation you may use the <<subdoc-create-parents,_create_path_>> option:
 
 [source,ruby]
 ----
@@ -225,10 +234,18 @@ For example, to insert `"cruel"` as the second element in the array `["Hello", "
 include::devguide:example$ruby/subdoc.rb[tag=array-insert]
 ----
 
-// for your examples, above, CD: “I feel like somewhere in this we should also just add an example path like "my.path[1]" too, just to show how to use the index with a nested path. I don't think it's necessarily clear.”
+Note that the array must already exist, and that the index must be from 0 to the length of the array.
 
-Note that the array must already exist and that the index must be valid (i.e.
-it must not point to an element which is out of bounds).
+== Operations on Array Elements
+
+include::{version-common}@sdk:shared:partial$subdoc-array-elements.adoc[]
+
+For example, to replace the first element of an array:
+
+[source,ruby]
+----
+include::devguide:example$ruby/subdoc.rb[tag=array-replace]
+----
 
 
 == Counters and numeric fields
@@ -250,7 +267,7 @@ include::devguide:example$ruby/subdoc.rb[tag=counter-dec]
 ----
 
 The existing value for _subdoc-counter_ operations must be within range of a 64 bit signed integer.
-If the value does not exist, the _subdoc-counter_ operation will create it (and its parents, if _create-path_ is enabled).
+If the value does not exist, the _subdoc-counter_ operation will create it (and its parents, if _create_path_ is enabled).
 
 Note that there are several differences between _subdoc-counter_ and the full-document _counter_ operations:
 
@@ -304,7 +321,7 @@ Attempting to perform such an operation would result in a Path Not Found error.
 
 By default the automatic creation of parents is disabled, as a simple typo in application code can result in a rather confusing document structure.
 Sometimes it is necessary to have the server create the hierarchy however.
-In this case, the _create-path_ option may be used.
+In this case, the _create_path_ option may be used.
 
 [source,ruby]
 ----
@@ -336,16 +353,24 @@ include::devguide:example$ruby/subdoc.rb[tag=lookupin-all-replicas]
 
 Subdoc mostly eliminates the need for tracking the xref:concurrent-document-mutations.adoc[CAS] value.
 Subdoc operations are atomic and therefore if two different threads access two different sub-documents then no conflict will arise.
+For example, the following two operations can execute concurrently without any risk of conflict:
 
 [source,ruby]
 ----
-include::devguide:example$ruby/subdoc.rb[tag=cas]
+include::devguide:example$ruby/subdoc.rb[tag=concurrent]
 ----
 
 Even when modifying the _same_ part of the document, operations will not necessarily conflict.
 For example, two concurrent _subdoc-array-append_ operations to the same array will both succeed, never overwriting the other.
 
 While CAS is no longer so strongly required to ensure document updates are preserved, as Sub-Doc reduces the chance of losing a mutation, it may still be needed to ensure document state remains consistent over multiple invocations of _mutate-in_: Sometimes it's important to ensure the entire document didn't change state since the last operation, such as in the case _subdoc-remove_ operations to ensure that the element being removed was not already replaced by something else.
+
+If CAS is required then it can be provided like this:
+
+[source,ruby]
+----
+include::devguide:example$ruby/subdoc.rb[tag=cas]
+----
 
 
 
@@ -442,6 +467,23 @@ NOTE: Currently, paths cannot exceed 1024 characters, and cannot be more than 32
 
 // xattrs
 include::{version-common}@sdk:shared:partial$sdk-xattr-overview.adoc[tag=extended_attributes]
+
+To work with an XATTR, set `.xattr` on the operation.
+The following example stores the name of a reviewer in an XATTR named `audit`, and creates the XATTR if it does not exist:
+
+.Write an XATTR
+[source,ruby]
+----
+include::devguide:example$ruby/subdoc.rb[tag=xattr-write]
+----
+
+To read the XATTR, set `.xattr` on the lookup:
+
+.Read an XATTR
+[source,ruby]
+----
+include::devguide:example$ruby/subdoc.rb[tag=xattr-read]
+----
 
 
 == XDCR

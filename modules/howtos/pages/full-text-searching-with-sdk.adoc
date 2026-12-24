@@ -113,6 +113,15 @@ It's important to use the `Cluster.searchQuery()` / `Cluster.search()` for globa
 
 
 
+To search from a scope, you need a scoped index.
+
+:search-index: travel-sample-index
+:search-index-scoped:
+
+include::{version-common}@sdk:shared:partial$search-index-prerequisites.adoc[]
+
+This example searches the index from the `inventory` scope of the `travel-sample` bucket:
+
 [source,ruby]
 ----
 include::devguide:example$ruby/search.rb[tag=fts-search-request, indent=0]

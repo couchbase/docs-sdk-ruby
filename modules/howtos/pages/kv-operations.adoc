@@ -55,14 +55,9 @@ include::devguide:example$ruby/kv_operations.rb[tag=replace]
 // The example above also shows how to handle the case when optimistic falure will fail.
 
 Expiration sets an explicit time to live (TTL) for a document.
-// We'll discuss modifying `expiry` in more details xref:#php-modifying-expiration[below].
+We'll discuss setting and modifying `expiry` in more detail xref:#expiration-ttl[below].
 For a discussion of item (Document) _vs_ Bucket expiration, see the
 xref:{version-server}@server:learn:buckets-memory-and-storage/expiration.adoc#expiration-bucket-versus-item[Expiration Overview page].
-
-[source,ruby]
-----
-include::devguide:example$ruby/kv_operations.rb[tag=expiry-insert]
-----
 
 == Durability
 

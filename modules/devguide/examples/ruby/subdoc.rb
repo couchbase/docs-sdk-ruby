@@ -11,30 +11,53 @@ bucket = cluster.bucket("default")
 collection = bucket.default_collection
 
 document = {
-    "name" => "Douglas Reynholm",
-    "email" => "douglas@reynholmindustries.com",
-    "addresses" => {
-        "billing" => {
-            "line1" => "123 Any Street",
-            "line2" => "Anytown",
-            "country" => "United Kingdom"
-        },
-        "delivery" => {
-            "line1" => "123 Any Street",
-            "line2" => "Anytown",
-            "country" => "United Kingdom"
-        }
+    "title" => "Ayr (Scotland)",
+    "name" => "Enterkine House Hotel",
+    "address" => "by Annbank. Ayrshire",
+    "directions" => "5 miles off A77, follow B742 to Mossblown then Annbank",
+    "phone" => "+44 1292 520580",
+    "tollfree" => nil,
+    "email" => nil,
+    "fax" => nil,
+    "url" => "http://www.enterkine.com",
+    "checkin" => "2.00pm",
+    "checkout" => "11am",
+    "price" => "from £100",
+    "geo" => {
+        "lat" => 55.48034590743372,
+        "lon" => -4.51612114906311,
+        "accuracy" => "ROOFTOP"
     },
-    "purchases" => {
-        "complete" => [339, 976, 442, 666],
-        "abandoned" => [157, 42, 999]
-    }
+    "type" => "hotel",
+    "id" => 1368,
+    "country" => "United Kingdom",
+    "city" => "South Ayrshire",
+    "state" => nil,
+    "reviews" => [],
+    "public_likes" => [
+        "Georgette Rutherford V",
+        "Ms. Devante Bruen",
+        "Anderson Schmidt",
+        "Mr. Kareem Harvey",
+        "Tessie Shields",
+        "Floyd Bradtke III",
+        "Maurice McDermott",
+        "Michel Franecki",
+        "Laila Ernser"
+    ],
+    "vacancy" => true,
+    "description" => "four star country house hotel situated in 350 acres of woodland estate yet only 10 mins from Prestwick ,Ayr and Troon. Award winning food by Paul Moffat and team",
+    "alias" => nil,
+    "pets_ok" => false,
+    "free_breakfast" => true,
+    "free_internet" => false,
+    "free_parking" => false
 }
-collection.upsert("customer123", document)
+collection.upsert("hotel_1368", document)
 
 # tag::get[]
-result = collection.lookup_in("customer123", [
-    LookupInSpec.get("addresses.delivery.country")
+result = collection.lookup_in("hotel_1368", [
+    LookupInSpec.get("country")
 ])
 country = result.content(0)
 puts "Country = #{country}"
@@ -42,17 +65,17 @@ puts "Country = #{country}"
 # end::get[]
 
 # tag::exists[]
-result = collection.lookup_in("customer123", [
-    LookupInSpec.exists("addresses.delivery.does_not_exist")
+result = collection.lookup_in("hotel_1368", [
+    LookupInSpec.exists("geo.does_not_exist")
 ])
 puts "exists: #{result.exists?(0)}"
 #=> exists: false
 # end::exists[]
 
 # tag::combine[]
-result = collection.lookup_in("customer123", [
-    LookupInSpec.get("addresses.delivery.country"),
-    LookupInSpec.exists("addresses.delivery.does_not_exist")
+result = collection.lookup_in("hotel_1368", [
+    LookupInSpec.get("country"),
+    LookupInSpec.exists("geo.does_not_exist")
 ])
 puts "Country = #{result.content(0)}"
 #=> Country = United Kingdom
@@ -61,8 +84,8 @@ puts "exists: #{result.exists?(1)}"
 # end::combine[]
 
 # tag::lookupin-any-replica[]
-result = collection.lookup_in_any_replica("customer123", [
-  LookupInSpec.get("addresses.delivery.country")
+result = collection.lookup_in_any_replica("hotel_1368", [
+  LookupInSpec.get("country")
 ])
 puts "Country = #{result.content(0)}"
 #=> Country = United Kingdom
@@ -71,8 +94,8 @@ puts "is replica?: #{result.replica?}"
 # end::lookupin-any-replica[]
 
 # tag::lookupin-all-replicas[]
-results = collection.lookup_in_all_replicas("customer123", [
-  LookupInSpec.get("addresses.delivery.country")
+results = collection.lookup_in_all_replicas("hotel_1368", [
+  LookupInSpec.get("country")
 ])
 results.each do |res|
   puts "Country = #{res.content(0)}"
@@ -83,8 +106,8 @@ end
 # end::lookupin-all-replicas[]
 
 # tag::upsert[]
-result = collection.mutate_in("customer123", [
-    MutateInSpec.upsert("email", "dougr96@hotmail.com")
+result = collection.mutate_in("hotel_1368", [
+    MutateInSpec.upsert("email", "hotel1368@example.com")
 ])
 puts "CAS: #{result.cas}"
 #=> CAS: 3769293415702
@@ -92,8 +115,8 @@ puts "CAS: #{result.cas}"
 
 # tag::insert[]
 begin
-  collection.mutate_in("customer123", [
-      MutateInSpec.insert("email", "dougr96@hotmail.com")
+  collection.mutate_in("hotel_1368", [
+      MutateInSpec.insert("email", "hotel1368@example.com")
   ])
 rescue Error::PathExists
   puts "Error, path already exists"
@@ -101,30 +124,30 @@ end
 # end::insert[]
 
 # tag::multi[]
-result = collection.mutate_in("customer123", [
-    MutateInSpec.remove("addresses.billing"),
-    MutateInSpec.replace("email", "dougr96@hotmail.com")
+result = collection.mutate_in("hotel_1368", [
+    MutateInSpec.remove("fax"),
+    MutateInSpec.replace("email", "hotel1368@example.com")
 ])
 puts "success: #{result.success?}, CAS: #{result.cas}"
 #=> success: true, CAS: 149588684383510
 # end::multi[]
 
 # tag::array-append[]
-collection.mutate_in("customer123", [
-    MutateInSpec.array_append("purchases.complete", [777])
+collection.mutate_in("hotel_1368", [
+    MutateInSpec.array_append("public_likes", ["Mike Rutherford"])
 ])
-complete_purchases = collection.get("customer123").content["purchases"]["complete"]
-puts "purchases.complete: #{complete_purchases}"
-#=> purchases.complete: [339, 976, 442, 666, 777]
+public_likes = collection.get("hotel_1368").content["public_likes"]
+puts "public_likes: #{public_likes}"
+#=> public_likes: ["Georgette Rutherford V", ..., "Laila Ernser", "Mike Rutherford"]
 # end::array-append[]
 
 # tag::array-prepend[]
-collection.mutate_in("customer123", [
-    MutateInSpec.array_prepend("purchases.abandoned", [18])
+collection.mutate_in("hotel_1368", [
+    MutateInSpec.array_prepend("public_likes", ["John Smith"])
 ])
-abandoned_purchases = collection.get("customer123").content["purchases"]["abandoned"]
-puts "purchases.abandoned: #{abandoned_purchases}"
-#=> purchases.abandoned: [18, 157, 42, 999]
+public_likes = collection.get("hotel_1368").content["public_likes"]
+puts "public_likes: #{public_likes}"
+#=> public_likes: ["John Smith", "Georgette Rutherford V", ...]
 # end::array-prepend[]
 
 # tag::array-create[]
@@ -148,13 +171,13 @@ puts "some_doc: #{collection.get("some_doc").content}"
 # end::array-upsert[]
 
 # tag::array-unique[]
-collection.mutate_in("customer123", [
-    MutateInSpec.array_add_unique("purchases.complete", 95)
+collection.mutate_in("hotel_1368", [
+    MutateInSpec.array_add_unique("public_likes", "Terry Smith")
 ])
 
 begin
-  collection.mutate_in("customer123", [
-      MutateInSpec.array_add_unique("purchases.complete", 95)
+  collection.mutate_in("hotel_1368", [
+      MutateInSpec.array_add_unique("public_likes", "Terry Smith")
   ])
 rescue Error::PathExists
   puts "Error, value already exists in the path"
@@ -175,8 +198,14 @@ puts "foo.bar: #{collection.get("some_doc").content["foo"]["bar"]}"
 #=> foo.bar: ["hello", "cruel", "world"]
 # end::array-insert[]
 
+# tag::array-replace[]
+collection.mutate_in("hotel_1368", [
+    MutateInSpec.replace("public_likes[0]", "Mike Rutherford")
+])
+# end::array-replace[]
+
 # tag::counter-inc[]
-result = collection.mutate_in("customer123", [
+result = collection.mutate_in("hotel_1368", [
     MutateInSpec.increment("logins", 1)
 ])
 
@@ -203,13 +232,29 @@ collection.upsert("some_doc", {})
 collection.mutate_in("some_doc", [
     MutateInSpec
         .upsert("level_0.level_1.foo.bar.phone",
-                {"num" => "0118 999 881 999 119 725 3"})
+                {"num" => "311-555-0101"})
         .create_path
 ])
 
 puts "some_doc: #{collection.get("some_doc").content}"
-#=> some_doc: {"level_0"=>{"level_1"=>{"foo"=>{"bar"=>{"phone"=>{"num"=>"0118 999 881 999 119 725 3"}}}}}}
+#=> some_doc: {"level_0"=>{"level_1"=>{"foo"=>{"bar"=>{"phone"=>{"num"=>"311-555-0101"}}}}}}
 # end::create-path[]
+
+# tag::concurrent[]
+threads = [
+    Thread.new do
+      collection.mutate_in("hotel_1368", [
+          MutateInSpec.array_append("public_likes", ["Ann Smith"])
+      ])
+    end,
+    Thread.new do
+      collection.mutate_in("hotel_1368", [
+          MutateInSpec.array_append("reviews", [{"author" => "Nedra Cronin", "content" => "Very nice hotel"}])
+      ])
+    end
+]
+threads.each(&:join)
+# end::concurrent[]
 
 # tag::cas[]
 get_result = collection.get("player432")
@@ -228,3 +273,17 @@ collection.mutate_in("some_doc", [
     MutateInSpec.insert("foo", "bar")
 ])
 # end::durability[]
+
+# tag::xattr-write[]
+collection.mutate_in("hotel_1368", [
+    MutateInSpec.upsert("audit.reviewed_by", "jsmith").xattr.create_path
+])
+# end::xattr-write[]
+
+# tag::xattr-read[]
+result = collection.lookup_in("hotel_1368", [
+    LookupInSpec.get("audit.reviewed_by").xattr
+])
+puts "Reviewed by: #{result.content(0)}"
+#=> Reviewed by: jsmith
+# end::xattr-read[]

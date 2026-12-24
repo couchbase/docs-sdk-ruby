@@ -131,7 +131,7 @@ How-to guides to help you start your development journey with Couchbase and the 
 * xref:howtos:error-handling.adoc[]
 * xref:howtos:collecting-information-and-logging.adoc[]
 * xref:howtos:slow-operations-logging.adoc[]
-// * xref:howtos:health-check.adoc[]
+* xref:howtos:health-check.adoc[]
 
 ++++
 </div>

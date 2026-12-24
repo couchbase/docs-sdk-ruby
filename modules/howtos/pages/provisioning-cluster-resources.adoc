@@ -22,8 +22,8 @@ Management operations in the SDK may be performed through several interfaces dep
 -- see https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/BucketManager.html[API docs].
 * UserManager -- `Couchbase::Management::UserManager`
 -- see https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/UserManager.html[API docs].
-* QueryIndexManager -- `Couchbase::Management::QueryIndexManager`
--- see https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/QueryIndexManager.html[API docs].
+* CollectionQueryIndexManager -- `Couchbase::Management::CollectionQueryIndexManager`
+-- see https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/CollectionQueryIndexManager.html[API docs].
 * AnalyticsIndexManager -- `Couchbase::Management::AnalyticsIndexManager`
 -- see https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/AnalyticsIndexManager.html[API docs].
 * SearchIndexManager -- `Couchbase::Management::SearchIndexManager`
@@ -51,6 +51,15 @@ The following example creates a new bucket, adding settings including making it 
 [source,ruby]
 ----
 include::devguide:example$ruby/provisioning-resources-buckets.rb[tag=create]
+----
+
+include::{version-common}@sdk:shared:partial$flush-info-pars.adoc[tag=after-creation]
+
+`cluster.bucket` raises `Error::BucketNotFound` until the bucket is available, so retry it, and then wait for the bucket's services:
+
+[source,ruby]
+----
+include::devguide:example$ruby/provisioning-resources-buckets.rb[tag=wait]
 ----
 
 We can retrieve information on various settings:
@@ -167,7 +176,7 @@ The https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Managemen
 
 * https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/BucketManager.html[BucketManager] -- `Couchbase::Management::BucketManager`
 * https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/UserManager.html[UserManager] -- `Couchbase::Management::UserManager`
-* https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/QueryIndexManager.html[QueryIndexManager] -- `Couchbase::Management::QueryIndexManager`
+* https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/CollectionQueryIndexManager.html[CollectionQueryIndexManager] -- `Couchbase::Management::CollectionQueryIndexManager`
 * https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/AnalyticsIndexManager.html[AnalyticsIndexManager] -- `Couchbase::Management::AnalyticsIndexManager`
 * https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/SearchIndexManager.html[SearchIndexManager] -- `Couchbase::Management::SearchIndexManager`
 * https://docs.couchbase.com/sdk-api/couchbase-ruby-client/Couchbase/Management/CollectionManager.html[CollectionManager] -- `Couchbase::Management::CollectionManager`
