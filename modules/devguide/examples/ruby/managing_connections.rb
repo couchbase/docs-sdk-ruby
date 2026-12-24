@@ -31,9 +31,9 @@ cluster = Cluster.connect("couchbases://127.0.0.1?enable_dns_srv=false&query_tim
 #end::connectionstringparams[]
 
 #tag::tls[]
-options = Couchbase::ClusterOptions.new
+options = Couchbase::Options::Cluster.new
 options.authenticator = Couchbase::PasswordAuthenticator.new("Administrator", "password")
-cluster = Cluster("couchbases://127.0.0.1?trust_certificate=/path/to/certificate.pem", options)
+cluster = Couchbase::Cluster.connect("couchbases://127.0.0.1?trust_certificate=/path/to/certificate.pem", options)
 #end::tls[]
 
 #tag::dnssrv[]
