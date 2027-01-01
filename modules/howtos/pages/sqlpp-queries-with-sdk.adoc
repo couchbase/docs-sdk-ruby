@@ -1,6 +1,6 @@
 = Query
 :description: You can query for documents in Couchbase using the {sqlpp} query language, a language based on SQL, but designed for structured and flexible JSON documents.
-:page-aliases: n1ql-query
+:page-aliases: n1ql-query.adoc,n1ql-queries-with-sdk.adoc
 :page-toclevels: 2
 
 
@@ -169,6 +169,19 @@ When the time runs out, the SDK raises an `Error::Timeout`.
 If the query is marked as readonly, this is an `Error::UnambiguousTimeout`, and no data was changed.
 For any other query it can be an `Error::AmbiguousTimeout`, which means the statement might have changed data.
 Check the data before you run the statement again.
+
+== Read from Replica
+
+include::{version-common}@sdk:shared:partial$query-read-from-replica.adoc[tag=intro]
+
+[source,ruby]
+----
+include::devguide:example$ruby/queries.rb[tag=use-replica]
+----
+
+include::{version-common}@sdk:shared:partial$query-read-from-replica.adoc[tag=details]
+
+If the cluster runs a version earlier than Couchbase Server 7.6, the SDK raises an `Error::FeatureNotAvailable`.
 
 
 == Querying at Scope Level
