@@ -42,6 +42,23 @@ include::devguide:example$ruby/auth.rb[tag=auth2,indent=0]
 ----
 
 
+include::{version-common}@sdk:shared:partial$auth-overview.adoc[tag=jwt-auth]
+
+[source,ruby]
+----
+include::devguide:example$ruby/auth.rb[tag=jwt-connect,indent=0]
+----
+
+NOTE: `JWTAuthenticator` has an interface stability of xref:project-docs:compatibility.adoc#interface-stability[Uncommitted], so it may change in a later release.
+
+include::{version-common}@sdk:shared:partial$auth-overview.adoc[tag=jwt-refresh]
+
+[source,ruby]
+----
+include::devguide:example$ruby/auth.rb[tag=jwt-refresh,indent=0]
+----
+
+
 include::{version-common}@sdk:shared:partial$auth-overview.adoc[tag=ldap]
 
 [source,ruby]
