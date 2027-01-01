@@ -83,6 +83,14 @@ cluster.query(
     options)
 # end::timeout[]
 
+# tag::use-replica[]
+options = Options::Query.new
+options.use_replica = true
+cluster.query(
+    'SELECT * FROM `travel-sample`.inventory.airline LIMIT 10',
+    options)
+# end::use-replica[]
+
 # tag::print-metrics[]
 options = Cluster::QueryOptions.new
 options.metrics = true
