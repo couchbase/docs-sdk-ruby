@@ -1,5 +1,5 @@
 #tag::simpleconnect[]
-options = Couchbase::ClusterOptions.new
+options = Couchbase::Options::Cluster.new
 options.authenticator = Couchbase::PasswordAuthenticator.new("Administrator", "password")
 cluster = Cluster.connect("couchbase://127.0.0.1", options)
 bucket = cluster.bucket("travel-sample")
@@ -19,13 +19,13 @@ cluster.disconnect
 
 
 #tag::multinodeconnect[]
-options = Couchbase::ClusterOptions.new
+options = Couchbase::Options::Cluster.new
 options.authenticator = Couchbase::PasswordAuthenticator.new("Administrator", "password")
 cluster = Cluster.connect("couchbase://192.168.56.101,192.168.56.102", options)
 #end::multinodeconnect[]
 
 #tag::connectionstringparams[]
-options = Couchbase::ClusterOptions.new
+options = Couchbase::Options::Cluster.new
 options.authenticator = Couchbase::PasswordAuthenticator.new("Administrator", "password")
 cluster = Cluster.connect("couchbases://127.0.0.1?enable_dns_srv=false&query_timeout=10000", options)
 #end::connectionstringparams[]
@@ -49,7 +49,7 @@ cluster = Couchbase::Cluster.connect("couchbases://example.com?enable_dns_srv=fa
 #end::dnssrv-off[]
 
 #tag::explicitports[]
-options = Couchbase::ClusterOptions.new
+options = Couchbase::Options::Cluster.new
 options.authenticator = Couchbase::PasswordAuthenticator.new("Administrator", "password")
 cluster = Cluster.connect("couchbase://192.168.42.101:12000,192.168.42.102:12002", options)
 #end::explicitports[]

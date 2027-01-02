@@ -39,21 +39,21 @@ res.content
 # by first creating a document if it doesn't exist. If it exists,
 # the same method will increment/decrement per the "delta" parameter
 res = binary_collection.increment("counter",
-           Options::Increment(initial: 10, delta: 2))
-res.value
+           Options::Increment.new(initial: 10, delta: 2))
+res.content
 #=> 10
 #end::incrementwithoptions[]
 
 # Issue the same operation, increment value by 2 to 12
 res = binary_collection.increment("counter",
-           Options::Increment(initial: 10, delta: 2))
-res.value
+           Options::Increment.new(initial: 10, delta: 2))
+res.content
 #=> 12
 
 # tag::decrementwithoptions[]
 # Decrement value by 4 to 8
 res = binary_collection.decrement("counter",
-           Options::Decrement(initial: 10, delta: 4))
-res.value
+           Options::Decrement.new(initial: 10, delta: 4))
+res.content
 #=> 8
 # end::decrementwithoptions[]
