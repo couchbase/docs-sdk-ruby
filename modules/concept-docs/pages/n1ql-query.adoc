@@ -20,7 +20,7 @@ Do not turn off the `adhoc` flag for _every_ query to Server 6.0 and earlier, si
 
 [source,ruby]
 ----
-options = QueryOptions.new
+options = Couchbase::Options::Query.new
 options.adhoc = false
 options.positional_parameters(['France'])
 result = cluster.query("SELECT count(*) FROM `travel-sample`.inventory.airport WHERE country=$1", options)
@@ -98,12 +98,10 @@ Building deferred indexes can also be done via the SDK:
 ----
 manager = cluster.query_indexes
 
-options = Management::QueryIndexManager::CreatePrimaryIndexOptions.new
-options.defer = true
+options = Couchbase::Management::Options::Query::CreatePrimaryIndex.new(deferred: true)
 manager.create_primary_index("travel-sample", options);
 
-options = Management::QueryIndexManager::CreateIndexOptions.new
-options.defer = true
+options = Couchbase::Management::Options::Query::CreateIndex.new(deferred: true)
 manager.create_index("travel-sample", "ix_name", ["name"], options);
 manager.create_index("travel-sample", "ix_email", ["email"], options);
 
@@ -137,7 +135,7 @@ Consider the following snippet:
 
 [source,ruby]
 ----
-random_number = rand(0, 10_000_000)
+random_number = rand(10_000_000)
 
 collection.upsert("user:#{random_number}", {
     "name" => "Brass Doorknob",
@@ -145,7 +143,7 @@ collection.upsert("user:#{random_number}", {
     "random" => random_number
 })
 
-options = QueryOptions.new
+options = Couchbase::Options::Query.new
 options.positional_parameters(["Brass"])
 result = cluster.query(
   "SELECT name, email, random, META().id FROM `travel-sample`.inventory.airport WHERE $1 IN name",
@@ -160,7 +158,7 @@ If the above code is modified to use _RequestPlus_, query processing will wait u
 
 [source,ruby]
 ----
-options = QueryOptions.new
+options = Couchbase::Options::Query.new
 options.positional_parameters(["Brass"])
 options.scan_consistency = :request_plus
 result = cluster.query(
